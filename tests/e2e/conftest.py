@@ -1,5 +1,6 @@
 """Los tests e2e necesitan los servidores levantados: (docs/deploy.md)."""
 
+import time
 import uuid
 import httpx
 import pytest
@@ -23,6 +24,8 @@ class Client:
         self.http.post("/register", json={"username": self.username, "password": "secreto1"})
         token = self.http.post("/login", json={"username": self.username, "password": "secreto1"})
         self.http.headers["Authorization"] = f"Bearer {token.json()['token']}"
+        self.domain = self.http.get("/me").json()["domain"]
+        self.handle = f"{self.username}@{self.domain}"
 
     def post(self, content: str, visibility: str = "public") -> dict:
         return self.http.post("/notes", json={"content": content, "visibility": visibility}).json()
@@ -33,3 +36,14 @@ class Client:
 @pytest.fixture
 def user():
     return lambda server="a": Client(server)
+
+def eventually(check, timeout: float = 5.0, interval: float = 0.05):
+    """Espera a que `check()` sea truthy: la propagación entre servidores es eventual."""
+    deadline = time.monotonic() + timeout
+    while True:
+        result = check()
+        if result:
+            return result
+        if time.monotonic() >= deadline:
+            raise AssertionError(f"la condición no se cumplió en {timeout}s")
+        time.sleep(interval)

@@ -277,6 +277,16 @@ fichero por proceso dentro del worker donde vive el actor.
 docker exec ray-worker-a sh -c 'cat /tmp/ray/session_latest/logs/worker-*.out' | grep note_created
 ```
 
+**Federación.** Cada entrega registra `ray_delivery` con `activity_id`, `to`, `task_id` de Ray, `pid`
+del worker, `attempt` y `phase` (`start`, `end` o `error`), además de los eventos `activity_sent`,
+`activity_received`, `activity_duplicate` o `activity_rejected` de los services. El `activity_id` permite
+seguir una actividad de extremo a extremo por los logs de dos workers distintos:
+
+```bash
+docker exec ray-worker-a sh -c 'cat /tmp/ray/session_latest/logs/worker-*.out' | grep ray_delivery
+docker exec ray-worker-b sh -c 'cat /tmp/ray/session_latest/logs/worker-*.out' | grep <activity_id>
+```
+
 **Si muere un worker** (`docker kill ray-worker-c`), su gateway responde 503 y los demás servidores siguen
 funcionando. El servidor **no se recupera solo** y su estado se ha perdido: hay que volver a levantar el
 worker y reiniciar el gateway para que cree un actor nuevo, vacío.

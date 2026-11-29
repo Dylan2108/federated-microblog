@@ -1,7 +1,7 @@
 """El actor Ray: un servidor de la red por actor, encontrado por su nombre (el dominio)."""
 
 import ray
-
+from prototype_ray.federation import RayFederation
 from prototype_ray.server import InMemoryServer
 
 # Los actores con nombre sólo se ven dentro de un mismo espacio de nombres del clúster.
@@ -24,4 +24,6 @@ def get_or_create(domain: str):
       estado se pierden.
     """
     options = {"name": domain, "lifetime": "detached", "get_if_exists": True, "resources": {domain: 1}}
-    return ServerNode.options(**options).remote(domain)
+    # El puerto de federación se crea dentro del worker: desde ahí `ray.get_actor` resuelve a los
+    # demás servidores y los logs llevan el task id y el pid de este actor.
+    return ServerNode.options(**options).remote(domain, RayFederation())

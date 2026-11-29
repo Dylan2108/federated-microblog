@@ -13,8 +13,8 @@ hacia el centro (el dominio), y el dominio no conoce la base de datos, el framew
 
 ```
         Streamlit (usuario)
-               │ HTTP                    
-               ▼                          
+               │ HTTP                  
+               ▼                        
 ┌──────────────────────────────────────────────────────────────────────┐
 │ ADAPTADORES DE ENTRADA      api/  ·   						       │
 │   FastAPI: validan (schemas/), llaman a un caso de uso, responden    │
@@ -105,13 +105,27 @@ compatibilidad con ActivityPub.
   transacción que sus efectos y descarta las repetidas (`activity_duplicate`). Además los efectos son
   idempotentes por sí mismos (una nota está una vez en cada home, el `Follow` se busca antes de crearlo).
 - **Orden:** un `Delete` que llega antes que su `Create` deja un tombstone y el `Create` posterior se
-  rechaza; una edición antigua que llega tarde no pisa a una nueva (*last-writer-wins*, §7).
+  rechaza; una edición antigua que llega tarde no pisa a una nueva (*last-writer-wins*).
 - **Autorización mínima:** el actor debe pertenecer a su dominio y no puede ser de este servidor; sólo el
   autor edita o borra su nota, sólo el seguido acepta. Que el actor sea quien dice ser lo garantizarán las
   **firmas Ed25519** de la F2: hoy un servidor podría hacerse pasar por usuarios de otro.
 - **Trazas:** cada actividad registra `activity_sent` (con `to`), `activity_received`,
   `activity_duplicate` o `activity_rejected` (con `reason`), siempre con su `activity_id`: con `grep` se
   sigue entre servidores.
+
+### 4.1 Transporte en el prototipo Ray (F1)
+
+`prototype_ray/federation.py::RayFederation` implementa el puerto con llamadas a actores: `deliver`
+resuelve el actor destino por su dominio con `ray.get_actor` y llama a su método `handle` con
+`POST /api/inbox`; `fetch_actor` usa `GET /api/users/{username}`. El actor ejecuta la misma aplicación
+FastAPI que expone el gateway, así que el buzón (`api/inbox.py`, que delega en `services/inbox.py`) no
+duplica lógica ni formatos.
+
+La entrega es de mejor esfuerzo: si el actor no existe o ha muerto se registra `ray_delivery` con
+`phase=error` y la acción local continúa. En F1 no hay reintentos (`attempt` siempre vale 1); la cola
+con backoff es parte de la F2. Cada entrega deja `activity_id`, `to`, el `task_id` de Ray, el `pid` del
+worker, `attempt` y `phase=start|end|error` (con `status` o `error`), además del `request_id` que la
+originó: con esos campos se reconstruye el camino real de la actividad leyendo los logs de los workers.
 
 ## 5. Timelines
 
@@ -198,4 +212,4 @@ Bloqueos: fuera de alcance (opcional).
   (borrar otra vez una nota propia devuelve 204) y, en la federación, permitirá rechazar un `Create` que
   llegue después de su `Delete`.
 - Editar o borrar una nota que el usuario no puede ver devuelve 404, no 403: no se revela que existe.
-- Un servidor caído recibe lo pendiente al volver (consistencia eventual) gracias a la cola de reintentos.
+- Un servidor caído recibe lo pendiente al volver (consistencia eventual) gracias a la cola de reintentos de la F2; en el prototipo Ray la entrega es de mejor esfuerzo y no se reintenta
