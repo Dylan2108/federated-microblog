@@ -1,7 +1,7 @@
 """Federación del prototipo: el puerto `Federation` implementado con actores Ray.
 
 No hay HTTP entre servidores: `deliver` llama al método `handle` del actor destino con la misma
-petición que recibiría su API (`POST /inbox`), y `fetch_actor` le pide `GET /users/{username}`. Ray
+petición que recibiría su API (`POST /api/inbox`), y `fetch_actor` le pide `GET /api/users/{username}`. Ray
 resuelve el actor por su nombre (el dominio), serializa los argumentos y los entrega en su worker.
 
 Es una entrega de mejor esfuerzo: si el actor no existe o muere se registra el fallo y la operación

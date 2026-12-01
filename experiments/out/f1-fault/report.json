@@ -1,0 +1,34 @@
+{
+  "experiment": "f1-fault",
+  "timestamp": "2026-12-01T04:41:36",
+  "requested_follows": 100,
+  "burst_seconds": 1.965,
+  "client_statuses": {
+    "200": 86,
+    "503": 14
+  },
+  "kill_helper": "KILLED",
+  "deliveries": {
+    "starts": 86,
+    "ends": 0,
+    "errors": 86,
+    "attempt_values": [
+      "1"
+    ]
+  },
+  "midflight": {
+    "count": 86,
+    "with_destination_effect": 57
+  },
+  "retries": {
+    "count": 0,
+    "activity_ids": []
+  },
+  "never_started": {
+    "request_id": "f08a7684d040",
+    "status": 503,
+    "request_logs": 1,
+    "delivery_logs": 0
+  },
+  "source": "exp4eecadcb"
+}

@@ -1,0 +1,15 @@
+{
+  "experiment": "f1-idempotency",
+  "timestamp": "2026-12-01T04:41:49",
+  "activity_id": "http://server-a:8000/activities/880751c4-e9be-4414-b63d-30b34178a283",
+  "statuses": [
+    202,
+    202
+  ],
+  "inbox_events": {
+    "activity_received": 1,
+    "activity_duplicate": 1
+  },
+  "follow_created": 1,
+  "single_effect": true
+}
