@@ -1,0 +1,15 @@
+ai_use:
+  used: true
+  tools:
+    - OpenCode
+  activities:
+    - architecture discussion
+    - implementation
+    - debugging
+    - test generation
+    - documentation
+  verification:
+    - unit tests
+    - e2e contract tests
+    - fault and worker-death experiment
+    - manual review
