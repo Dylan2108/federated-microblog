@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.core.db import engine
 from app.core.log import request_id, setup_logging
 from app.domain.ports import Repos
+from app.federation import webfinger
 from app.repositories.tables import metadata
 
 setup_logging()
@@ -46,7 +47,7 @@ def create_app(lifespan=None) -> FastAPI:
     """La aplicación HTTP del contrato. Es una función para que el prototipo Ray pueda crear la suya
     (mismos routers, repositorios en memoria) sin la base de datos de este módulo."""
     app = FastAPI(title="Red federada de micropublicaciones")
-    for module in (auth, me, users, notes, timelines, inbox):
+    for module in (auth, me, users, notes, timelines, inbox, webfinger):
         app.include_router(module.router)
     app.middleware("http")(request_context)
     app.get("/health")(health)

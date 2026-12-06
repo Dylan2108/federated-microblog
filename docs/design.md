@@ -71,7 +71,10 @@ Reglas:
 - Un actor remoto se guarda en `actors` con `is_local = False` la primera vez que se conoce: al buscar su
   handle (`users.find` pregunta a su servidor con `Federation.fetch_actor`; 404 si no existe, 503 si no
   responde) o al recibir una actividad suya.
-- Pendiente para la F2: documento de actor por HTTP y par de claves Ed25519 por actor local.
+- `GET /.well-known/webfinger?resource=acct:usuario@dominio` devuelve la URL del actor y
+  `GET /users/{nombre}` su documento (`id`, `type`, `preferredUsername`, `name`, `inbox`,
+  `manuallyApprovesFollowers`, `publicKey`). Al registrarse, cada actor local recibe un par Ed25519 en PEM;
+  el documento publica sólo la clave pública.
 
 ## 4. Protocolo entre servidores (inspirado en ActivityPub)
 
