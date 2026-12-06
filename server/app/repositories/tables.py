@@ -19,6 +19,8 @@ actors = Table(
     Column("is_local", Boolean, nullable=False),
     Column("display_name", String, nullable=False),
     Column("password_hash",String),
+    Column("public_key", String),
+    Column("private_key", String),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("locked", Boolean, nullable=False),
 )

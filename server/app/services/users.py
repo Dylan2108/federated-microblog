@@ -1,5 +1,5 @@
 import logging
-from app.core.security import hash_password, verify_password
+from app.core.security import hash_password, verify_password, generate_keypair
 from app.domain.entities import Actor, base_url
 from app.domain.ports import Repos
 from app.services import follows, activities
@@ -37,13 +37,16 @@ async def find(repos: Repos, handle: str, fetch: bool = True) -> Actor | None:
 async def register(repos: Repos, username: str, password: str, display_name: str) -> Actor:
     if await get_local(repos, username):
         raise UsernameTaken(username)
+    public_key, private_key = generate_keypair()
     actor = Actor(
         id=actor_id(repos.domain, username),
         username=username,
         domain=repos.domain,
         is_local=True,
         display_name=display_name or username,
-        password_hash=hash_password(password)
+        password_hash=hash_password(password),
+        public_key=public_key,
+        private_key=private_key
     )
     await repos.actors.add(actor)
     await repos.commit()

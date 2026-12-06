@@ -1,4 +1,5 @@
 import base64
+from cryptography.hazmat.primitives import serialization
 
 from app.core import security
 from app.core.config import settings
@@ -25,3 +26,13 @@ def test_garbage_token_rejected():
 def test_expired_token_rejected(monkeypatch):
     monkeypatch.setattr(settings, "token_ttl_seconds", -1)
     assert security.read_token(security.create_token("ana")) is None
+
+def test_keypair_is_a_valid_ed25519_pair():
+    public_pem, private_pem = security.generate_keypair()
+    signing_key = serialization.load_pem_private_key(private_pem.encode(), password=None)
+    verifing_key = serialization.load_pem_public_key(public_pem.encode())
+    signature = signing_key.sign(b"hola")
+    verifing_key.verify(signature,b"hola") # no lanza: la clave pública corresponde a la privada
+
+def test_each_actor_gets_its_own_keys():
+    assert security.generate_keypair() != security.generate_keypair()

@@ -1,14 +1,34 @@
-"""Contraseñas (scrypt) y tokens de sesión firmados con HMAC. Sólo biblioteca estándar."""
+"""Contraseñas, tokens de sesión y claves Ed25519 de los actores."""
 
 import base64
 import hashlib
 import hmac
 import secrets
 import time
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from app.core.config import settings
 
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1}
+
+def generate_keypair() -> tuple[str, str]:
+    """Par Ed25519 en PEM: `(clave pública, clave privada)`, sin contraseña.
+
+    Se genera al registrar cada actor local. La pública se publica en su documento y la privada
+    sólo sale del servidor para firmar peticiones salientes; nunca se federan.
+    """
+    private = Ed25519PrivateKey.generate()
+    private_pem = private.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    ).decode("ascii")
+    public_pem = private.public_key().public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode("ascii")
+    return public_pem, private_pem
 
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)

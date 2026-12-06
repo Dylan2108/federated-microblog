@@ -17,6 +17,8 @@ class Actor:
     is_local: bool = False
     display_name: str = ""
     password_hash: str | None = None
+    public_key: str | None = None # PEM; también de los remotos cacheados
+    private_key: str | None = None  # PEM; sólo de los actores locales, nunca se federan
     created_at: datetime = field(default_factory=utcnow)
     locked: bool = False
 
