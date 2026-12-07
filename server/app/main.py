@@ -6,13 +6,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Depends
 from sqlalchemy.exc import DBAPIError
 
-from app.api import auth, notes, users, timelines, me, inbox
+from app.api import auth, notes, users, timelines, me
 from app.api.deps import get_repos
 from app.core.config import settings
 from app.core.db import engine
 from app.core.log import request_id, setup_logging
 from app.domain.ports import Repos
-from app.federation import webfinger
+from app.federation import inbox, webfinger
 from app.repositories.tables import metadata
 
 setup_logging()

@@ -33,6 +33,9 @@ async def follow(repos: Repos, follower: Actor, followed: Actor) -> str:
     follow = Follow(follower_id=follower.id, followed_id=followed.id, state=PENDING)
     repos.follows.add(follow)
     if not followed.is_local:
+        # La respuesta (Accept/Reject) puede llegar antes de que termine esta petición: la copia
+        # pendiente tiene que estar confirmada para que `on_accept` la encuentre.
+        await repos.commit()
         await activities.send(
             repos, {followed.domain}, activities.new(repos, "Follow", follower, followed.id)
 

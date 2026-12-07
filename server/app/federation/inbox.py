@@ -1,8 +1,8 @@
-"""Buzón de entrada entre servidores.
+"""Buzón compartido entre servidores: adaptador de entrada que llama a `services.inbox.receive`.
 
-No es parte del contrato de clientes: lo usan los adaptadores de `Federation` (los actores Ray en F1,
-el worker HTTP en F2). La lógica está en `services/inbox.py`; aquí sólo se valida el JSON y se llama al
-service. La autenticación de las actividades llegará con las firmas Ed25519 de la F2.
+No es parte del contrato de clientes. Lo usan los adaptadores de `Federation` (los actores Ray en F1,
+`HttpFederation` en F2). La lógica está en `services/inbox.py`; aquí sólo se valida el JSON y se llama
+al service. La autenticación de las actividades llegará con las firmas Ed25519.
 """
 
 from fastapi import APIRouter, Depends, HTTPException

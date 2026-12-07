@@ -6,7 +6,7 @@ import logging
 import pytest
 
 from app.domain.ports import ServerUnavailable
-from app.services import follows, inbox, notes, timeline, users
+from app.services import follows, inbox, notes, timeline, users, activities
 
 from fakes import Network
 
@@ -69,6 +69,44 @@ def test_remote_follow_then_note_reaches_home(net):
     run(notes.create(net.nodes["server-b"], beto, "después"))
     run(net.run())
     assert home(net, "server-a", ana) == ["después", "antes"]
+
+def test_follow_commits_pending_copy_before_sending():
+    """El Accept remoto puede llegar antes de que responda la petición local:
+    la copia pendiente tiene que estar confirmada antes de entregar el `Follow`."""
+    net = Network("server-a", "server-b")
+    ana = register(net, "server-a", "ana")
+    beto = register(net, "server-b", "beto")
+    seen_by_a = remote(net, "server-a", "beto@server-b")  # is_local=False desde server-a
+    repos = net.nodes["server-a"]
+
+    class InstantAccept:
+        def __init__(self, inner):
+            self.inner = inner
+            self.commits_at_delivery: list[int] = []
+
+        async def fetch_actor(self, domain, username):
+            return await self.inner.fetch_actor(domain, username)
+
+        async def deliver(self, domain, activity):
+            self.commits_at_delivery.append(repos.commits)
+            if activity["type"] == "Follow":
+                answer = {
+                    "id": "http://server-b:8000/activities/accept-1",
+                    "type": "Accept",
+                    "actor": activities.actor_to_dict(beto),
+                    "object": activities.follow_object(ana, seen_by_a),
+                }
+                await inbox.receive(repos, answer)
+            await self.inner.deliver(domain, activity)
+
+    federation = InstantAccept(repos.federation)
+    repos.federation = federation
+    repos.commits = 0
+
+    run(follows.follow(repos, ana, seen_by_a))
+
+    assert federation.commits_at_delivery == [1]  # ya confirmada la copia pendiente
+    assert run(repos.follows.get(ana.id, beto.id)).state == "accepted"
 
 
 def test_remote_locked_account_needs_approval(net):

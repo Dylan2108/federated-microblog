@@ -18,6 +18,7 @@ class InMemoryServer:
         app = create_app()
         app.dependency_overrides[get_repos] = lambda: self.repos
         # Cliente que entrega las peticiones a la aplicación dentro del proceso, sin red.
+        self.app = app
         self._http = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=f"http://{domain}")
 
     async def handle(self, method: str, url: str, headers: dict, body: bytes) -> tuple[int, dict, bytes]:

@@ -21,7 +21,9 @@ class InvalidActivity(Exception):
 def actor_to_dict(actor: Actor) -> dict:
     return {
         "id": actor.id, "username": actor.username, "domain": actor.domain,
-        "display_name": actor.display_name, "locked": actor.locked
+        "display_name": actor.display_name, "locked": actor.locked,
+        # Viaja para que el receptor cachee la clave sin pedir el documento.
+        "public_key": actor.public_key,
     }
 
 def note_to_dict(note: Note) -> dict:
@@ -61,6 +63,8 @@ async def remote_actor(repos: Repos, data: dict) -> Actor:
         await repos.actors.add(actor)
     actor.display_name = data.get("display_name") or data["username"]
     actor.locked = bool(data.get("locked"))
+    if data.get("public_key"):
+        actor.public_key = data["public_key"]
     return actor
 
 def note_from_dict(data: dict, author: Actor) -> Note:
