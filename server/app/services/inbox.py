@@ -19,11 +19,10 @@ log = logging.getLogger(__name__)
 
 async def receive(repos: Repos, activity: dict) -> None:
     ids = {"activity_id": activity.get("id"), "type": activity.get("type")}
-    if await repos.activities.seen(activity["id"]):
+    if not await repos.activities.claim(activity["id"]):
         log.info("activity_duplicate", extra=ids)
         return
     log.info("activity_received", extra=ids)
-    await repos.activities.add(activity["id"])
     try:
         handler = _HANDLERS.get(_kind(activity))
         if handler is None:

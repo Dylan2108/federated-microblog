@@ -147,11 +147,11 @@ class MemoryActivityRepo:
     def __init__(self):
         self.ids: set[str] = set()
 
-    async def seen(self, activity_id):
-        return activity_id in self.ids
-
-    async def add(self, activity_id):
+    async def claim(self, activity_id):
+        if activity_id in self.ids:
+            return False
         self.ids.add(activity_id)
+        return True
 class MemoryRepos:
     def __init__(self, domain: str = "localhost", federation: Federation | None = None):
         self.domain = domain

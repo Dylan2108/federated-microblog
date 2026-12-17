@@ -185,6 +185,7 @@ def test_remote_delete_and_late_create_is_rejected(net, caplog):
     with caplog.at_level(logging.WARNING):
         run(net.run())
     assert home(net, "server-a", ana) == []
+    assert run(net.nodes["server-a"].notes.get_tombstone(note.id)) is not None
     assert any(r.msg == "activity_rejected" for r in caplog.records)
 
 
@@ -242,6 +243,23 @@ def test_delivering_twice_has_no_effect(net, caplog):
     assert home(net, "server-a", ana) == ["una vez"]
     assert len(run(follows.followers(net.nodes["server-b"], beto))) == 1
     assert sum(r.msg == "activity_duplicate" for r in caplog.records) == len(net.delivered)
+
+def test_concurrent_duplicate_delivery_is_claimed_once(net, caplog):
+    ana = register(net, "server-a", "ana")
+    beto = register(net, "server-b", "beto")
+    follow(net, "server-a", ana, "beto@server-b")
+    run(notes.create(net.nodes["server-b"], beto, "una sola vez"))
+    _, activity = net.queue.pop()
+    repos = net.nodes["server-a"]
+
+    async def deliver_twice():
+        await asyncio.gather(inbox.receive(repos, activity), inbox.receive(repos, activity))
+
+    with caplog.at_level(logging.INFO):
+        run(deliver_twice())
+    assert home(net, "server-a", ana) == ["una sola vez"]
+    assert run(repos.activities.claim(activity["id"])) is False
+    assert sum(r.msg == "activity_duplicate" for r in caplog.records) == 1
 
 
 def test_cannot_impersonate_local_user_or_edit_others_notes(net, caplog):

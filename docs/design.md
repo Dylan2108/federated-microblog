@@ -104,8 +104,10 @@ compatibilidad con ActivityPub.
   recibe un `Update`/`Delete` y tiene republicaciones locales de la nota lo **reenvía** igual a los
   seguidores de quienes la republicaron (`activities.note_copy_domains`). Como el reenvío conserva el `id`,
   quien ya la tenga la descarta.
-- **Idempotencia:** `inbox.receive` guarda el `id` de cada actividad (`received_activities`) en la misma
-  transacción que sus efectos y descarta las repetidas (`activity_duplicate`). Además los efectos son
+  - **Idempotencia:** `inbox.receive` reclama el `id` de cada actividad con `ON CONFLICT DO NOTHING` en
+  `received_activities`, dentro de la misma transacción que sus efectos; duplicados concurrentes también se
+  descartan (`activity_duplicate`).
+Además los efectos son
   idempotentes por sí mismos (una nota está una vez en cada home, el `Follow` se busca antes de crearlo).
 - **Orden:** un `Delete` que llega antes que su `Create` deja un tombstone y el `Create` posterior se
   rechaza; una edición antigua que llega tarde no pisa a una nueva (*last-writer-wins*).
