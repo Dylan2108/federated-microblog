@@ -87,7 +87,7 @@ def test_follow_commits_pending_copy_before_sending():
         async def fetch_actor(self, domain, username):
             return await self.inner.fetch_actor(domain, username)
 
-        async def deliver(self, domain, activity):
+        async def deliver(self, domain, activity, private_key=None, signer_id=None):
             self.commits_at_delivery.append(repos.commits)
             if activity["type"] == "Follow":
                 answer = {
@@ -97,7 +97,7 @@ def test_follow_commits_pending_copy_before_sending():
                     "object": activities.follow_object(ana, seen_by_a),
                 }
                 await inbox.receive(repos, answer)
-            await self.inner.deliver(domain, activity)
+            await self.inner.deliver(domain, activity, private_key=private_key, signer_id=signer_id)
 
     federation = InstantAccept(repos.federation)
     repos.federation = federation

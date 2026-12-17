@@ -13,7 +13,7 @@ class RecordingFederation:
     def __init__(self):
         self.sent: list[tuple[str, dict]] = []  # (dominio destino, actividad)
 
-    async def deliver(self, domain: str, activity: dict) -> None:
+    async def deliver(self, domain: str, activity: dict, private_key: str | None = None, signer_id: str | None = None) -> None:
         self.sent.append((domain, activity))
 
     async def fetch_actor(self, domain: str, username: str) -> dict | None:
@@ -33,7 +33,7 @@ class Network:
         self.queue: list[tuple[str, dict]] = []
         self.delivered: list[tuple[str, dict]] = []
 
-    async def deliver(self, domain: str, activity: dict) -> None:
+    async def deliver(self, domain: str, activity: dict, private_key: str | None = None, signer_id: str | None = None) -> None:
         self.queue.append((domain, json.loads(json.dumps(activity))))
 
     async def fetch_actor(self, domain: str, username: str) -> dict | None:

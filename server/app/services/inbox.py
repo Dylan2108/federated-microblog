@@ -115,8 +115,9 @@ async def _delete(repos, activity):
     if note.author_id != author.id:
         raise InvalidActivity("sólo el autor borra su nota")
     domains = await activities.note_copy_domains(repos, note)  # antes de borrar sus republicaciones
+    signer = await activities.repost_signer(repos, note)
     await repos.notes.delete(note)
-    await activities.send(repos, domains, activity)
+    await activities.send(repos, domains, activity, signer=signer)
 
 
 async def _forward(repos: Repos, note, activity: dict) -> None:

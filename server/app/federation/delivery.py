@@ -8,8 +8,13 @@ de actor y lo traduce al formato interno que espera `services.activities.remote_
 """
 
 import logging
+import base64
+import hashlib
+import json
+import time
 import httpx
 from app.core.log import request_id
+from app.core.security import sign_federation_request
 from app.domain.entities import base_url
 from app.domain.ports import Federation, ServerUnavailable
 
@@ -30,15 +35,29 @@ class HttpFederation:
     def _client(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(timeout=self._timeout, transport=self._transport)
 
-    async def deliver(self, domain: str, activity: dict) -> None:
+    async def deliver(self, domain: str, activity: dict, private_key: str | None = None, signer_id: str | None = None) -> None:
         info = {"activity_id": activity["id"], "to": domain, "attempt": 1, "transport": "http"}
         log.info("delivery_attempt", extra=info)
+        if not private_key:
+            log.warning("delivery_failed", extra={**info, "error": "MissingSigningKey"})
+            return
         try:
+            body = json.dumps(activity, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            timestamp = str(int(time.time()))
+            digest = base64.b64encode(hashlib.sha256(body).digest()).decode("ascii")
+            signature = sign_federation_request(private_key, "POST", INBOX_PATH, timestamp, digest)
             async with self._client() as client:
                 response = await client.post(
                     f"{base_url(domain)}{INBOX_PATH}",
-                    json=activity,
-                    headers={"X-Request-ID": request_id.get()}
+                    content=body,
+                    headers={
+                        "Content-Type": "application/json",
+                        "X-Request-ID": request_id.get(),
+                        "X-Actor-ID": signer_id or activity["actor"]["id"],
+                        "X-Activity-Date": timestamp,
+                        "Digest": f"SHA-256={digest}",
+                        "Signature": f"Ed25519={base64.b64encode(signature).decode('ascii')}",
+                    },
                 )
                 response.raise_for_status()
         except httpx.HTTPError as exc:

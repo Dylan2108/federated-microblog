@@ -6,9 +6,41 @@ import hmac
 import secrets
 import time
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+from cryptography.exceptions import InvalidSignature
 
 from app.core.config import settings
+
+FEDERATION_CLOCK_SKEW_SECONDS = 300
+
+def federation_signing_bytes(method: str, path: str, date: str, digest: str) -> bytes:
+    """Canonical bytes authenticated by an inter-server Ed25519 signature."""
+    return f"{method.upper()}\n{path}\n{date}\n{digest}".encode("utf-8")
+
+def sign_federation_request(private_pem: str, method: str, path: str, date: str, digest: str) -> bytes:
+    key = serialization.load_pem_private_key(private_pem.encode("ascii"), password=None)
+    if not isinstance(key, Ed25519PrivateKey):
+        raise ValueError("La clave de federación no es Ed25519")
+    return key.sign(federation_signing_bytes(method, path, date, digest))
+
+def verify_federation_request(
+        public_pem: str, signature: bytes, method: str, path: str, date: str, digest: str
+) -> bool:
+    try:
+        key = serialization.load_pem_public_key(public_pem.encode("ascii"))
+        if not isinstance(key, Ed25519PublicKey):
+            return False
+        key.verify(signature, federation_signing_bytes(method, path, date, digest))
+        return True
+    except (ValueError, TypeError, InvalidSignature):
+        return False
+
+def federation_date_is_fresh(value: str, now: float | None = None) -> bool:
+    try:
+        timestamp = int(value)
+    except (TypeError, ValueError):
+        return False
+    return abs((time.time() if now is None else now) - timestamp) <= FEDERATION_CLOCK_SKEW_SECONDS
 
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1}
 

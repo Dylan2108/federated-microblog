@@ -16,14 +16,18 @@ class Federation(Protocol):
     `fetch_actor` sí es síncrona: pregunta a `domain` por uno de sus usuarios (None si no existe).
     """
 
-    async def deliver(self, domain: str, activity: dict) -> None: ...
+    async def deliver(
+        self, domain: str, activity: dict, private_key: str | None = None, signer_id: str  | None = None
+    ) -> None: ...
     async def fetch_actor(self, domain: str, username: str) -> dict | None:
         """Lanza ServerUnavailable si `domain` no responde."""
         ...
 
 class NoFederation:
     """Servidor aislado: no conoce a nadie. Lo usan el servidor HTTP hasta la F2 y los tests locales."""
-    async def deliver(self, domain: str, activity: dict) -> None:
+    async def deliver(
+        self, domain: str, activity: dict, private_key: str | None = None, signer_id: str | None = None
+    ) -> None:
         log.warning("activity_dropped", extra={"activity_id": activity["id"], "to": domain})
 
     async def fetch_actor(self, domain: str, activity: dict) -> dict | None:

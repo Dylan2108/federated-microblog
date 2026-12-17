@@ -22,7 +22,9 @@ log = logging.getLogger(__name__)
 
 
 class RayFederation:
-    async def deliver(self, domain: str, activity: dict) -> None:
+    async def deliver(
+        self, domain: str, activity: dict, private_key: str | None = None, signer_id: str | None = None
+    ) -> None:
         ctx = ray.get_runtime_context()
         info = {
             "activity_id": activity["id"],

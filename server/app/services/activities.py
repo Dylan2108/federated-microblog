@@ -96,8 +96,29 @@ async def note_copy_domains(repos: Repos, note: Note) -> set[str]:
             domains.add(reposter.domain)
     return domains
 
-async def send(repos: Repos, domains: set[str], activity: dict) -> None:
+async def send(repos: Repos, domains: set[str], activity: dict, signer: Actor | None = None) -> None:
     """Encarga la entrega a cada servidor (nunca a sí mismo). No espera a que llegue."""
+    actor = signer or await repos.actors.get(activity["actor"]["id"])
+    if actor is None or not actor.is_local or not actor.private_key:
+        # Un usuario local puede retransmitir la actualización o el borrado de una nota que republicó.
+        note_id = activity.get("object", {}).get("id")
+        reposts = await repos.reposts.of_note(note_id) if note_id else []
+        actor = None
+        for repost in reposts:
+            candidate = await repos.actors.get(repost.actor_id)
+            if candidate is not None and candidate.is_local and candidate.private_key:
+                actor = candidate
+                break
+        if actor is None or not actor.is_local or not actor.private_key:
+            raise InvalidActivity("no hay una clave local autorizada para entregar la actividad")
     for domain in sorted(domains - {repos.domain}):
-        await repos.federation.deliver(domain, activity)
+        await repos.federation.deliver(domain, activity, private_key=actor.private_key, signer_id=actor.id)
         log.info("activity_sent", extra={"activity_id": activity["id"], "type": activity["type"], "to": domain})
+
+async def repost_signer(repos: Repos, note: Note) -> Actor | None:
+    """Actor local autorizado para retransmitir cambios de una nota republicada."""
+    for repost in await repos.reposts.of_note(note.id):
+        actor = await repos.actors.get(repost.actor_id)
+        if actor is not None and actor.is_local and actor.private_key:
+            return actor
+    return None

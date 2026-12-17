@@ -109,9 +109,11 @@ compatibilidad con ActivityPub.
   idempotentes por sí mismos (una nota está una vez en cada home, el `Follow` se busca antes de crearlo).
 - **Orden:** un `Delete` que llega antes que su `Create` deja un tombstone y el `Create` posterior se
   rechaza; una edición antigua que llega tarde no pisa a una nueva (*last-writer-wins*).
-- **Autorización mínima:** el actor debe pertenecer a su dominio y no puede ser de este servidor; sólo el
-  autor edita o borra su nota, sólo el seguido acepta. Que el actor sea quien dice ser lo garantizarán las
-  **firmas Ed25519** de la F2: hoy un servidor podría hacerse pasar por usuarios de otro.
+- **Autorización mínima:** el inbox HTTP verifica la firma Ed25519 del firmante contra su clave pública
+  publicada por WebFinger; método, ruta, fecha y digest SHA-256 del cuerpo quedan firmados y la fecha debe
+  estar dentro de ±5 min. El firmante puede ser el actor de la actividad o un actor local que retransmite
+  una nota republicada. Después se aplican las reglas de dominio y propiedad: sólo el autor edita o borra su
+  nota y sólo el seguido acepta.
 - **Trazas:** cada actividad registra `activity_sent` (con `to`), `activity_received`,
   `activity_duplicate` o `activity_rejected` (con `reason`), siempre con su `activity_id`: con `grep` se
   sigue entre servidores.
