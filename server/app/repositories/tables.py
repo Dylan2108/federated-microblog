@@ -4,7 +4,7 @@ El dominio (app.domain.entities) no importa SQLAlchemy: es esta capa la que lo c
 El mapeo se hace una vez, al importar este módulo; sólo lo importan los repositorios.
 """
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, MetaData, String, Table
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey,Integer, MetaData, String, Table
 from sqlalchemy.orm import registry, relationship
 from app.domain.entities import Actor, MAX_NOTE_LENGTH, Note, Follow, Repost, Tombstone
 
@@ -75,6 +75,21 @@ received_activities = Table(
     metadata,
     Column("id", String, primary_key=True),
     Column("received", DateTime(timezone=True), nullable=False),
+)
+
+deliveries = Table(
+    "deliveries",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("activity_id", String, nullable=False, index=True),
+    Column("domain", String, nullable=False, index=True),
+    Column("signer_id", String, ForeignKey("actors.id", ondelete="CASCADE"), nullable=False),
+    Column("activity", String, nullable=False), # JSON
+    Column("status", String, nullable=False, index=True),  # pending | delivered | failed
+    Column("attempts", Integer, nullable=False, default=0),
+    Column("next_attempt_at", DateTime(timezone=True), nullable=False, index=True),
+    Column("last_error", String),
+    Column("created_at", DateTime(timezone=True), nullable=False),
 )
 
 mapper_registry = registry(metadata=metadata)

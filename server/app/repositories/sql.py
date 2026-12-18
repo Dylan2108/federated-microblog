@@ -3,6 +3,7 @@ from app.domain.ports import Federation
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.repositories.activities import ActivityRepo
 from app.repositories.actors import ActorRepo
+from app.repositories.deliveries import DeliveryRepo
 from app.repositories.follows import FollowRepo
 from app.repositories.notes import NoteRepo
 from app.repositories.reposts import RepostRepo
@@ -20,6 +21,7 @@ class SqlRepos:
         self.follows = FollowRepo(db)
         self.timeline = TimelineRepo(db)
         self.activities = ActivityRepo(db)
+        self.deliveries = DeliveryRepo(db)
 
     async def commit(self) -> None:
         await self.db.commit()

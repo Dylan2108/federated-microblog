@@ -30,7 +30,7 @@ async def receive(repos: Repos, activity: dict) -> None:
         await handler(repos, activity)
     except (InvalidActivity, KeyError, TypeError, ValueError) as exc:
         log.warning("activity_rejected", extra={**ids, "reason": f"{type(exc).__name__}: {exc}"})
-        await repos.commit()
+    await repos.commit()
 
 def _kind(activity: dict) -> str:
     if activity["type"] == "Undo":

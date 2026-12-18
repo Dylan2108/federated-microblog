@@ -2,6 +2,7 @@ from typing import Protocol
 
 from app.domain.ports.activities import ActivityRepo
 from app.domain.ports.actors import ActorRepo
+from app.domain.ports.deliveries import DeliveryRepo
 from app.domain.ports.federation import Federation
 from app.domain.ports.notes import NoteRepo
 from app.domain.ports.reposts import RepostRepo
@@ -23,5 +24,6 @@ class Repos(Protocol):
     follows: FollowRepo
     timeline: TimelineRepo
     activities: ActivityRepo
+    deliveries: DeliveryRepo
 
     async def commit(self) -> None: ...

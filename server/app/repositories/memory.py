@@ -152,6 +152,22 @@ class MemoryActivityRepo:
             return False
         self.ids.add(activity_id)
         return True
+
+class MemoryDeliveryRepo:
+    def __init__(self, repos):
+        self.repos = repos
+        self.items: list[dict] = []
+
+    async def enqueue(self, delivery_id, domain, signer_id, activity):
+        self.items.append({
+            "id": delivery_id, "activity_id": activity["id"], "domain": domain,
+            "signer_id": signer_id, "activity": activity, "status": "pending",
+            "attempts": 0, "next_attempt_at": None, "last_error": None
+        })
+        # En memoria no hay worker/cola durable: se entrega al confirmar el flujo de tests/prototipo.
+        actor = self.repos.actors.by_id.get(signer_id)
+        key = actor.private_key if actor else None
+        await self.repos.federation.deliver(domain, activity, private_key=key, signer_id=signer_id)
 class MemoryRepos:
     def __init__(self, domain: str = "localhost", federation: Federation | None = None):
         self.domain = domain
@@ -162,6 +178,7 @@ class MemoryRepos:
         self.follows = MemoryFollowRepo(self.actors)
         self.timeline = MemoryTimelineRepo(self.notes, self.actors)
         self.activities = MemoryActivityRepo()
+        self.deliveries = MemoryDeliveryRepo(self)
         self.notes.dependents = (self.reposts, self.timeline)
         self.commits = 0
 

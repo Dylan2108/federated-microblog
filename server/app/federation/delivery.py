@@ -35,35 +35,46 @@ class HttpFederation:
     def _client(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(timeout=self._timeout, transport=self._transport)
 
+    async def send_once(
+            self, domain: str, activity: dict, private_key: str, signer_id: str,
+            *, attempt: int = 1, client: httpx.AsyncClient | None = None,
+    ) -> int:
+        """Un intento de entrega firmado. Lanza httpx.HTTPError/ValueError si falla."""
+        body = json.dumps(activity, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        timestamp = str(int(time.time()))
+        digest = base64.b64encode(hashlib.sha256(body).digest()).decode("ascii")
+        signature = sign_federation_request(private_key, "POST", INBOX_PATH, timestamp, digest)
+        headers = {
+            "Content-Type": "application/json",
+            "X-Request-ID": request_id.get(),
+            "X-Actor-ID": signer_id,
+            "X-Activity-Date": timestamp,
+            "Digest": f"SHA-256={digest}",
+            "Signature": f"Ed25519={base64.b64encode(signature).decode('ascii')}",
+        }
+        owns = client is None
+        client = client or self._client()
+        try:
+            response = await client.post(f"{base_url(domain)}{INBOX_PATH}", content=body, headers=headers)
+            response.raise_for_status()
+            return response.status_code
+        finally:
+            if owns:
+                await client.aclose()
+    
+
     async def deliver(self, domain: str, activity: dict, private_key: str | None = None, signer_id: str | None = None) -> None:
         info = {"activity_id": activity["id"], "to": domain, "attempt": 1, "transport": "http"}
         log.info("delivery_attempt", extra=info)
-        if not private_key:
+        if not private_key or not signer_id:
             log.warning("delivery_failed", extra={**info, "error": "MissingSigningKey"})
             return
         try:
-            body = json.dumps(activity, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-            timestamp = str(int(time.time()))
-            digest = base64.b64encode(hashlib.sha256(body).digest()).decode("ascii")
-            signature = sign_federation_request(private_key, "POST", INBOX_PATH, timestamp, digest)
-            async with self._client() as client:
-                response = await client.post(
-                    f"{base_url(domain)}{INBOX_PATH}",
-                    content=body,
-                    headers={
-                        "Content-Type": "application/json",
-                        "X-Request-ID": request_id.get(),
-                        "X-Actor-ID": signer_id or activity["actor"]["id"],
-                        "X-Activity-Date": timestamp,
-                        "Digest": f"SHA-256={digest}",
-                        "Signature": f"Ed25519={base64.b64encode(signature).decode('ascii')}",
-                    },
-                )
-                response.raise_for_status()
-        except httpx.HTTPError as exc:
+            status = await self.send_once(domain, activity, private_key, signer_id)
+        except (httpx.HTTPError, ValueError) as exc:
             log.warning("delivery_failed", extra={**info,  "error": type(exc).__name__})
             return
-        log.info("delivery_succeeded", extra={**info, "status": response.status_code})
+        log.info("delivery_succeeded", extra={**info, "status": status})
 
     async def fetch_actor(self, domain: str, username: str) -> dict | None:
         try:
